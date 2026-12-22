@@ -28,4 +28,4 @@ SOFTWARE.
 This license covers the scripts and workflows of this repository, not the
 binaries that they build and publish: CEF and Chromium are under their own
 licenses (BSD), Chromium's FFmpeg under the LGPL, and the proprietary codecs are
-covered by patents (see README.adoc).
+covered by patents (see README.md).

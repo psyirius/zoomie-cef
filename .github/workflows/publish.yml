@@ -1,10 +1,12 @@
 name: Publish CEF
 
-# Publishes the distributions that a "Build CEF" run made. It is that run's last
+# Puts the distributions that a "Build CEF" run made in a draft release, which only
+# those who can write to this repository see until one of them publishes it. It is that run's last
 # job, which build.yml calls once its platforms are done, whatever happened to
 # them: a platform that fails does not hold back those that finished, and a
 # platform built again in a later run adds itself to the same release (its tag
-# is the CEF version). Uploads replace the assets of the same name.
+# is the CEF version). Uploads replace the assets of the same name in a draft, and
+# never in a release that is published.
 #
 # It is called rather than started by the end of the run (workflow_run): GitHub
 # starts no workflow on the end of a run that the GITHUB_TOKEN started, as Watch
@@ -31,14 +33,14 @@ permissions:
 
 jobs:
   publish:
-    name: Publish the release
+    name: Draft the release
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       SOURCE_RUN_ID: ${{ inputs.run_id || github.run_id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -49,7 +51,7 @@ jobs:
           echo "Run $SOURCE_RUN_ID has $count distributions."
           echo "count=$count" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.find.outputs.count != '0'
         with:
           pattern: cef-distrib-*

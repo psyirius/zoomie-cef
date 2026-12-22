@@ -1,16 +1,14 @@
 name: Watch CEF
 
-# Every night, looks for a new version on the CEF branch of CEF_VERSION (an LTS
-# branch, which gets a commit every one to three weeks, between the afternoon
-# and 1:30 of the night, Paris time). When there is one, writes it in
-# CEF_VERSION on main and starts Build CEF for every platform of platforms.json.
+# Looks for a new version on the CEF branch of CEF_VERSION. When there is one,
+# writes it in CEF_VERSION on main and starts Build CEF for every platform of
+# platforms.json.
 #
-# A version is started once: the next nights, CEF_VERSION has it already. A
-# build that fails is carried on by hand (Re-run failed jobs, resume_run).
+# A version is started once: the next time, CEF_VERSION has it already. A build
+# that fails is carried on by hand (Re-run failed jobs, resume_run).
 
 on:
-  # No schedule: the version is the one the cef crate pins, and moves to the
-  # next one on purpose, by hand.
+  # No schedule: a new version is built when someone asks for it.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -34,7 +32,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       # Its credentials stay, for the push of CEF_VERSION.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 

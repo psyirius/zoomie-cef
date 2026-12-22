@@ -22,7 +22,7 @@
 #   latest-version          the version of the last commit of CEF_VERSION's branch,
 #                           and whether it is a new one (.github/workflows/watch.yml)
 #   tag                     tag the run's commit with CEF_VERSION, for its release (.github/workflows/build.yml)
-#   publish                 upload the distributions of DIST_DIR to their release
+#   publish                 upload the distributions of DIST_DIR to their release, a draft
 #   drop-artifacts <prefix> delete the artifacts of a run whose name starts with <prefix>
 #
 # A build starts from the objects of the last one of the same platform and CEF
@@ -210,8 +210,9 @@ fetch() {
   local pgo="" actual
   echo "CEF $CEF_VERSION for $PLATFORM: branch $CEF_BRANCH, commit $CEF_COMMIT"
   mkdir -p "$WORK"
+  # From the commit that is built, not from its branch, which can move.
   curl -fsSL -o "$WORK/automate-git.py" \
-    "https://raw.githubusercontent.com/chromiumembedded/cef/$CEF_BRANCH/tools/automate/automate-git.py"
+    "https://raw.githubusercontent.com/chromiumembedded/cef/$CEF_COMMIT/tools/automate/automate-git.py"
 
   if [[ "${CEF_PGO:-true}" == true ]]; then pgo="--with-pgo-profiles"; fi
   # CEF's own checkout tool: depot_tools, CEF at the commit, the Chromium that
@@ -521,10 +522,10 @@ tag_version() {
 }
 
 # Creates the release of the distributions in DIST_DIR (one sub-directory per
-# platform there), or adds them to it. Its tag is their CEF version, read from
+# platform there) as a draft, or adds them to it. Publishing it is left to a person. Its tag is their CEF version, read from
 # their names: the build may have been given another one than CEF_VERSION.
 publish() {
-  local files=() file version="" name this notes target
+  local files=() file version="" name this notes target draft
   while IFS= read -r file; do files+=("$file"); done < <(find "$DIST_DIR" -type f -name 'cef_binary_*_minimal.*' | sort)
   (( ${#files[@]} > 0 )) || fail "No distributions in $DIST_DIR."
   for file in "${files[@]}"; do
@@ -536,23 +537,29 @@ publish() {
     if [[ "$name" == *.sha256 ]]; then (cd "$(dirname "$file")" && sha256 -c "$name"); fi
   done
 
-  notes="CEF $version, minimal distributions built from source with the proprietary codecs (H.264, AAC, HEVC) that the official builds leave out.
+  notes="Experimental. CEF $version, minimal distributions built from source with the proprietary codecs (H.264, AAC, HEVC) that the official builds leave out.
 
 Each archive comes with its SHA-256 and the \`args.gn\` it was built with.
 
 H.264, AAC and HEVC are covered by patents in many countries: whoever distributes these binaries is responsible for the patent licences that apply to them.
 
 Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${SOURCE_RUN_ID:-$GITHUB_RUN_ID}"
-  if gh release view "$version" > /dev/null 2>&1; then
-    gh release upload "$version" "${files[@]}" --clobber
+  if draft="$(gh release view "$version" --json isDraft --jq .isDraft 2> /dev/null)"; then
+    if [[ "$draft" == true ]]; then
+      gh release upload "$version" "${files[@]}" --clobber
+    else
+      # Whoever uses a published file may have pinned its SHA-256: a platform can
+      # be added, and gh refuses to replace one that is there.
+      gh release upload "$version" "${files[@]}"
+    fi
   elif [[ -n "$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$version")" ]]; then
     # Made by the tag stage when the run started: see tag_version.
-    gh release create "$version" "${files[@]}" --verify-tag \
+    gh release create "$version" "${files[@]}" --draft --verify-tag \
       --title "CEF $version with proprietary codecs" --notes "$notes"
   else
     # The commit that the build ran on, not the branch's head now.
     target="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${SOURCE_RUN_ID:-$GITHUB_RUN_ID}" --jq .head_sha)"
-    gh release create "$version" "${files[@]}" --target "$target" \
+    gh release create "$version" "${files[@]}" --draft --target "$target" \
       --title "CEF $version with proprietary codecs" --notes "$notes"
   fi
   # GitHub renames some characters of asset names; "+" must survive. Right
@@ -570,7 +577,7 @@ Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${SOURCE_RUN_ID:-$GI
     echo "The release does not list $missing yet; looking again in $(( attempt * 5 ))s."
     sleep $(( attempt * 5 ))
   done
-  echo "Published $version"
+  echo "In the release of $version (a draft until someone publishes it)."
 }
 
 # Deletes the artifacts of the run whose name starts with $1.
