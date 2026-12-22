@@ -70,12 +70,9 @@ For another branch, write the version in `CEF_VERSION` by hand, and check these 
 
 The first job stops within the hour when one of them is wrong.
 
-## When we change CEF itself
+## What comes later
 
-CEF keeps its own patches to Chromium in its `patch` folder, and applies them in the `fetch` step of [`scripts/cef-build.sh`](scripts/cef-build.sh). Ours belong in the same step. Two things to settle then:
-
-- **The name.** The archive's name is computed from CEF's commit, so a build with our changes would have the same name as the official one. It needs its own.
-- **The credit.** Electron's code is MIT: its copyright notice goes with whatever we take.
+The plan for our own patches to CEF and Chromium is in [ROADMAP.md](ROADMAP.md).
 
 ## GitHub's limits
 
